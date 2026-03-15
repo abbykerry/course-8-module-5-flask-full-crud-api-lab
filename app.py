@@ -2,7 +2,9 @@ from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
-# Simulated data
+# -----------------------------
+# Event class (simulated model)
+# -----------------------------
 class Event:
     def __init__(self, id, title):
         self.id = id
@@ -11,44 +13,79 @@ class Event:
     def to_dict(self):
         return {"id": self.id, "title": self.title}
 
+
+# -----------------------------
 # In-memory "database"
+# -----------------------------
 events = [
     Event(1, "Tech Meetup"),
     Event(2, "Python Workshop")
 ]
 
-# TODO: Task 1 - Define the Problem
-# Create a new event from JSON input
+
+# -----------------------------
+# POST /events
+# -----------------------------
 @app.route("/events", methods=["POST"])
 def create_event():
-    # TODO: Task 2 - Design and Develop the Code
+    data = request.get_json()
+    if not data or "title" not in data:
+        return jsonify({"error": "Title is required"}), 400
 
-    # TODO: Task 3 - Implement the Loop and Process Each Element
+    new_id = max(event.id for event in events) + 1 if events else 1
+    new_event = Event(new_id, data["title"])
+    events.append(new_event)
+    return jsonify(new_event.to_dict()), 201
 
-    # TODO: Task 4 - Return and Handle Results
-    pass
 
-# TODO: Task 1 - Define the Problem
-# Update the title of an existing event
+# -----------------------------
+# PATCH /events/<event_id>
+# -----------------------------
 @app.route("/events/<int:event_id>", methods=["PATCH"])
 def update_event(event_id):
-    # TODO: Task 2 - Design and Develop the Code
+    data = request.get_json()
+    if not data or "title" not in data:
+        return jsonify({"error": "Title is required"}), 400
 
-    # TODO: Task 3 - Implement the Loop and Process Each Element
+    for event in events:
+        if event.id == event_id:
+            event.title = data["title"]
+            return jsonify(event.to_dict()), 200
 
-    # TODO: Task 4 - Return and Handle Results
-    pass
+    return jsonify({"error": "Event not found"}), 404
 
-# TODO: Task 1 - Define the Problem
-# Remove an event from the list
+
+# -----------------------------
+# DELETE /events/<event_id>
+# -----------------------------
 @app.route("/events/<int:event_id>", methods=["DELETE"])
 def delete_event(event_id):
-    # TODO: Task 2 - Design and Develop the Code
+    for event in events:
+        if event.id == event_id:
+            events.remove(event)
+            return "", 204
 
-    # TODO: Task 3 - Implement the Loop and Process Each Element
+    return jsonify({"error": "Event not found"}), 404
 
-    # TODO: Task 4 - Return and Handle Results
-    pass
 
+# -----------------------------
+# Optional: GET /events (to see all events)
+# -----------------------------
+@app.route("/events", methods=["GET"])
+def get_events():
+    return jsonify([event.to_dict() for event in events]), 200
+
+
+# -----------------------------
+# Optional: welcome route
+# -----------------------------
+@app.route("/", methods=["GET"])
+def home():
+    return jsonify({"message": "Welcome to the Event API"}), 200
+
+
+# -----------------------------
+# Run the Flask app
+# -----------------------------
 if __name__ == "__main__":
     app.run(debug=True)
